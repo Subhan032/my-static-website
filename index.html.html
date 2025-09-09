@@ -1,0 +1,284 @@
+<!--
+README: AWS Services Explained — Static Website (single-file)
+Filename: index.html (this file contains the full site + deployment notes)
+
+What this file contains:
+- A responsive single-page static website that explains key AWS services (EC2, S3, Lambda, RDS, CloudFront, IAM).
+- Embedded CSS for styling (no external build tools required).
+- A short "How I built this" and "How to deploy" note inside this comment (below).
+
+How to preview locally
+1. Save this file as `index.html` in an empty folder.
+2. Open `index.html` in your browser (double-click or right-click -> Open with).
+
+Quick GitHub steps (optional)
+1. git init
+2. git add index.html
+3. git commit -m "Initial: AWS Services Explained site"
+4. Create a repo on GitHub and push (follow GitHub's instructions).
+
+Simple deployment (AWS S3 Console - easiest for beginners)
+1. Login to AWS Console -> Services -> S3 -> Create bucket.
+   - Bucket name: must be globally unique, e.g. `aws-services-yourname`.
+   - Region: choose nearest region.
+   - Un-check "Block all public access" for this bucket (only for now). Confirm.
+   - Create bucket.
+2. Open the bucket -> Properties -> Static website hosting -> Edit -> Enable -> Index document: `index.html` -> Save.
+3. Upload `index.html` to the bucket (Objects -> Upload -> Add files -> index.html -> Upload).
+4. Go to Permissions -> Bucket policy -> paste the PublicRead policy (see the JSON at the bottom of this comment) -> Save.
+5. Open the Static website hosting endpoint shown in Properties. Your site should be live.
+
+Simple deployment (AWS CLI)
+1. Install & configure AWS CLI (aws configure) with your credentials and default region.
+2. Commands (replace `aws-services-yourname` and region):
+   aws s3 mb s3://aws-services-yourname --region us-east-1
+   aws s3 sync . s3://aws-services-yourname --delete --acl public-read
+3. Enable static website hosting via Console (Properties) or use aws s3 website command.
+
+Bucket policy JSON (replace `aws-services-yourname` with your bucket name):
+{
+  "Version":"2012-10-17",
+  "Statement":[
+    {
+      "Sid":"PublicReadGetObject",
+      "Effect":"Allow",
+      "Principal":"*",
+      "Action":["s3:GetObject"],
+      "Resource":["arn:aws:s3:::aws-services-yourname/*"]
+    }
+  ]
+}
+
+Security note:
+- For a beginner demo it's okay to allow public read. For production prefer using CloudFront with an Origin Access Identity (OAI) or Origin Access Control (OAC) and keep the bucket private.
+- If you later want HTTPS + custom domain, create a CloudFront distribution and request an ACM certificate in us-east-1.
+
+--- END README ---
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AWS Services Explained — Static Site</title>
+  <meta name="description" content="A simple static page that explains key AWS services (EC2, S3, Lambda, RDS, CloudFront, IAM). Built for AWS Cloud Practitioner showcase.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f6fbff;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent:#0ea5e9; /* sky-500 */
+      --glass: rgba(255,255,255,0.7);
+      --shadow: 0 6px 20px rgba(16,24,40,0.08);
+      --max-width:1100px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial;
+      background:linear-gradient(180deg,#f3f9ff 0%, #ffffff 100%);
+      color:#0f172a;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:40px 20px;
+      display:flex;justify-content:center;
+    }
+    .wrap{max-width:var(--max-width);width:100%}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:48px;height:48px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;border-radius:10px;color:white;font-weight:700;font-size:18px}
+    h1{margin:0;font-size:28px}
+    p.lead{margin:6px 0 0;color:var(--muted)}
+
+    .hero{background:linear-gradient(180deg, rgba(14,165,233,0.06), rgba(124,58,237,0.02));padding:28px;border-radius:12px;box-shadow:var(--shadow);display:flex;gap:20px;align-items:center}
+    .hero-left{flex:1}
+    .hero-right{width:220px;text-align:center}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;background:var(--accent);color:white;font-weight:600;text-decoration:none}
+
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px}
+    .card{background:var(--card);padding:18px;border-radius:12px;box-shadow:var(--shadow);min-height:140px;display:flex;flex-direction:column;gap:12px}
+    .card h3{margin:0;font-size:16px}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 8px;border-radius:999px;background:rgba(14,165,233,0.08);color:var(--accent);font-weight:600;font-size:13px}
+
+    footer{margin-top:30px;text-align:center;color:var(--muted);font-size:14px}
+
+    /* Responsive */
+    @media (max-width:960px){
+      .grid{grid-template-columns:repeat(2,1fr)}
+      .hero{flex-direction:column;align-items:flex-start}
+      .hero-right{width:100%}
+    }
+    @media (max-width:640px){
+      .grid{grid-template-columns:1fr}
+      header{flex-direction:column;align-items:flex-start;gap:12px}
+    }
+
+    /* small icons */
+    .icon{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:linear-gradient(135deg,#eef2ff,#fff);box-shadow:0 2px 8px rgba(15,23,42,0.04)}
+    .service-list{display:flex;flex-direction:column;gap:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">AWS</div>
+        <div>
+          <h1>AWS Services — Explained</h1>
+          <p class="lead">A concise single-page explanation of core AWS services — great for your Cloud Practitioner portfolio.</p>
+        </div>
+      </div>
+      <div>
+        <a class="btn" href="#services">Explore Services</a>
+      </div>
+    </header>
+
+    <section class="hero" id="top">
+      <div class="hero-left">
+        <span class="badge">Cloud Practitioner Project</span>
+        <h2 style="margin-top:10px">Show recruiters you understand the cloud — clearly and simply.</h2>
+        <p style="margin-top:8px;color:var(--muted)">This static site is built to demonstrate foundational AWS services, how they are used, and where they fit in real projects. Deploy it to Amazon S3 to show hands-on skills.</p>
+        <div style="margin-top:14px">
+          <a class="btn" href="#deploy">Deploy to S3</a>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div style="background:linear-gradient(180deg,#eef8ff,#ffffff);padding:16px;border-radius:10px">
+          <strong style="display:block">What's included</strong>
+          <ul style="text-align:left;padding-left:18px;color:var(--muted);margin:8px 0 0">
+            <li>6 core AWS services explained</li>
+            <li>Responsive layout</li>
+            <li>Deployment notes (S3 static hosting)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <main id="services">
+      <div style="margin-top:18px">
+        <h2 style="margin:0 0 8px">Core AWS Services</h2>
+        <p style="margin:0 0 18px;color:var(--muted)">Short, recruiter-friendly explanations and common use-cases.</p>
+        <div class="grid">
+
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;gap:12px;align-items:center">
+                <div class="icon">☁️</div>
+                <h3>Amazon EC2</h3>
+              </div>
+              <div style="font-size:12px;color:var(--muted)">Compute</div>
+            </div>
+            <p>Virtual servers in the cloud. Use EC2 when you need full control over OS, networking, and compute resources.</p>
+            <p style="margin-top:auto;color:var(--muted);font-size:13px"><strong>Use cases:</strong> Web servers, batch processing, custom applications.</p>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;gap:12px;align-items:center">
+                <div class="icon">🗄️</div>
+                <h3>Amazon S3</h3>
+              </div>
+              <div style="font-size:12px;color:var(--muted)">Storage</div>
+            </div>
+            <p>Object storage for any amount of data. Highly durable and ideal for backups, static websites, and data lakes.</p>
+            <p style="margin-top:auto;color:var(--muted);font-size:13px"><strong>Use cases:</strong> Static website hosting, file storage, backups.</p>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;gap:12px;align-items:center">
+                <div class="icon">⚙️</div>
+                <h3>AWS Lambda</h3>
+              </div>
+              <div style="font-size:12px;color:var(--muted)">Serverless</div>
+            </div>
+            <p>Run code without provisioning servers. Pay only for execution time. Great for event-driven tasks and microservices.</p>
+            <p style="margin-top:auto;color:var(--muted);font-size:13px"><strong>Use cases:</strong> File processing, API backends, automation.</p>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;gap:12px;align-items:center">
+                <div class="icon">🗃️</div>
+                <h3>Amazon RDS</h3>
+              </div>
+              <div style="font-size:12px;color:var(--muted)">Database</div>
+            </div>
+            <p>Managed relational databases (MySQL, PostgreSQL, etc.). Focus on data and queries while AWS manages backups and updates.</p>
+            <p style="margin-top:auto;color:var(--muted);font-size:13px"><strong>Use cases:</strong> OLTP databases, reporting backends.</p>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;gap:12px;align-items:center">
+                <div class="icon">🚀</div>
+                <h3>Amazon CloudFront</h3>
+              </div>
+              <div style="font-size:12px;color:var(--muted)">CDN</div>
+            </div>
+            <p>Global content delivery network to cache and accelerate static and dynamic content close to users.</p>
+            <p style="margin-top:auto;color:var(--muted);font-size:13px"><strong>Use cases:</strong> Faster website delivery, video streaming, API acceleration.</p>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;gap:12px;align-items:center">
+                <div class="icon">🔒</div>
+                <h3>AWS IAM</h3>
+              </div>
+              <div style="font-size:12px;color:var(--muted)">Security</div>
+            </div>
+            <p>Identity and Access Management: create users, groups, and roles and assign fine-grained permissions to AWS resources.</p>
+            <p style="margin-top:auto;color:var(--muted);font-size:13px"><strong>Use cases:</strong> Secure access control, least-privilege policies, and service roles.</p>
+          </div>
+
+        </div>
+      </div>
+
+      <section id="deploy" style="margin-top:26px;padding:18px;border-radius:12px;background:linear-gradient(180deg,#fff,#fcfdff);box-shadow:var(--shadow)">
+        <h2 style="margin-top:0">Deploy to Amazon S3 — Step-by-step (beginner friendly)</h2>
+        <ol style="color:var(--muted);line-height:1.6">
+          <li><strong>Create bucket:</strong> Console → S3 → Create bucket. Choose a globally unique name (e.g. <em>aws-services-yourname</em>), choose region, and for this simple demo allow public access on the bucket (you'll remove this when you use CloudFront later).</li>
+          <li><strong>Enable static website hosting:</strong> Open the bucket → Properties → Static website hosting → Enable → Index document: <code>index.html</code>. Save.</li>
+          <li><strong>Upload files:</strong> Upload <code>index.html</code> to the bucket root (Objects → Upload).</li>
+          <li><strong>Permissions:</strong> Add a bucket policy to allow public GET object access (policy is included in the top comment of this file). Paste it in Permissions → Bucket policy. Save.</li>
+          <li><strong>Open endpoint:</strong> In Properties → Static website hosting you will see the website endpoint. Visit it in a browser to confirm your site is live.</li>
+        </ol>
+        <p style="margin-top:8px;color:var(--muted)">If you want HTTPS and a custom domain, use CloudFront + ACM. For production-grade security, use CloudFront with an Origin Access Control and keep your bucket private.</p>
+      </section>
+
+      <section style="margin-top:20px;display:flex;gap:18px;align-items:flex-start;flex-direction:column">
+        <h3 style="margin:0">How to present this project to recruiters</h3>
+        <ul style="color:var(--muted);margin:6px 0 0;padding-left:18px">
+          <li>Include the live URL and GitHub repo in your resume and LinkedIn.</li>
+          <li>Add a short note: "Hosted static site on Amazon S3; used CloudFront for CDN and ACM for HTTPS (optional). Implemented least-privilege IAM roles and cost-aware setup."</li>
+          <li>Show a simple architecture diagram: User → CloudFront (optional) → S3.</li>
+        </ul>
+      </section>
+
+    </main>
+
+    <footer>
+      Built for Cloud Practitioner showcase • Save this file as <code>index.html</code> and deploy to S3.
+    </footer>
+
+  </div>
+
+  <script>
+    // Smooth-scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(a=>{
+      a.addEventListener('click',function(e){
+        e.preventDefault();
+        const id = this.getAttribute('href');
+        if(id === '#') return;
+        document.querySelector(id).scrollIntoView({behavior:'smooth'});
+      });
+    });
+  </script>
+</body>
+</html>
